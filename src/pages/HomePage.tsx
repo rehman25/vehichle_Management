@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import Layout from "../constant/Layout";
-import { Table } from "antd";
+import { Input, message, Modal, Table } from "antd";
 import { connect } from "react-redux";
 import { Bar, Doughnut } from "react-chartjs-2";
 import {
@@ -36,6 +36,21 @@ const formatAmount = (value: number) =>
 const formatMonth = (month: string) => {
   const [year, monthNumber] = month.split("-");
   return `${MONTHS[Number(monthNumber) - 1]} ${year.slice(2)}`;
+};
+
+// The figures stay masked until this password is entered. It only keeps them off the screen for
+// staff walking past: the API itself is open (see MEMORY.md). Only the SHA-256 hex of the password
+// is kept here; to change it, put the hash of the new password in this constant
+// (Git Bash: printf '%s' 'new-password' | sha256sum).
+const DASHBOARD_PASSWORD_SHA256 = "dfe80cee399f6424e95369cfec914e7564695f4b9fed7363697f4c9507b21dad";
+
+const MASK = "****";
+
+const sha256Hex = async (text: string) => {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
 };
 
 interface DashboardProps {
@@ -80,9 +95,54 @@ const HomePage: React.FC<DashboardProps> = ({ dashboard_Red, getDashboardSummary
     getDashboardSummary();
   }, [getDashboardSummary]);
 
+  // Not persisted: the figures hide again whenever the page is left or reloaded
+  const [revealed, setRevealed] = useState(false);
+  const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [password, setPassword] = useState("");
+  const [checking, setChecking] = useState(false);
+
+  const closePasswordModal = () => {
+    setShowPasswordModal(false);
+    setPassword("");
+  };
+
+  const checkPassword = async () => {
+    if (!password) return;
+    if (!window.crypto?.subtle) {
+      // Only available over HTTPS or on localhost
+      message.error("This browser cannot check the password on this address.");
+      return;
+    }
+    setChecking(true);
+    try {
+      if ((await sha256Hex(password)) === DASHBOARD_PASSWORD_SHA256) {
+        setRevealed(true);
+        closePasswordModal();
+      } else {
+        message.error("Wrong password");
+        setPassword("");
+      }
+    } finally {
+      setChecking(false);
+    }
+  };
+
+  const amount = (value: number) => (revealed ? formatAmount(value) : `Rs:${MASK}`);
+  const count = (value: number) => (revealed ? String(value ?? 0) : MASK);
+
   const summary = dashboard_Red?.data?.data;
   const loading = dashboard_Red?.loading;
   const error = !loading && !summary && dashboard_Red?.dataSingle?.length > 0;
+
+  const hiddenChart = (
+    <button
+      type="button"
+      onClick={() => setShowPasswordModal(true)}
+      className="h-full w-full flex items-center justify-center rounded-[10px] bg-gray-50 text-supporting_gray text-[16px]"
+    >
+      Hidden. Click to enter password
+    </button>
+  );
 
   const monthlySales: any[] = summary?.monthlySales ?? [];
   const paymentTypes: any[] = summary?.paymentTypes ?? [];
@@ -138,14 +198,14 @@ const HomePage: React.FC<DashboardProps> = ({ dashboard_Red, getDashboardSummary
 
   const productColumns = [
     { title: "Product", dataIndex: "productName", key: "productName" },
-    { title: "Qty", dataIndex: "quantity", key: "quantity", width: 70 },
-    { title: "Amount", dataIndex: "amount", key: "amount", render: (v: number) => formatAmount(v) },
+    { title: "Qty", dataIndex: "quantity", key: "quantity", width: 70, render: (v: number) => count(v) },
+    { title: "Amount", dataIndex: "amount", key: "amount", render: (v: number) => amount(v) },
   ];
 
   const dueColumns = [
     { title: "Customer", dataIndex: "customerName", key: "customerName" },
     { title: "Mobile", dataIndex: "mobileNumber", key: "mobileNumber" },
-    { title: "Due", dataIndex: "amountDue", key: "amountDue", render: (v: number) => formatAmount(v) },
+    { title: "Due", dataIndex: "amountDue", key: "amountDue", render: (v: number) => amount(v) },
   ];
 
   const stockColumns = [
@@ -158,14 +218,42 @@ const HomePage: React.FC<DashboardProps> = ({ dashboard_Red, getDashboardSummary
       <div className="p-2">
         <div className="flex items-center justify-between mb-5">
           <p className="text-[24px] text-supporting_gray border-l border-[#000000] pl-4">Dashboard</p>
-          <button
-            type="button"
-            onClick={() => getDashboardSummary()}
-            className="bg-supporting_blue text-white rounded-[10px] py-2 px-4 text-[16px]"
-          >
-            {loading ? "Loading..." : "Refresh"}
-          </button>
+          <div className="flex gap-3">
+            <button
+              type="button"
+              onClick={() => (revealed ? setRevealed(false) : setShowPasswordModal(true))}
+              className="bg-secondary text-white rounded-[10px] py-2 px-4 text-[16px]"
+            >
+              {revealed ? "Hide Numbers" : "Show Numbers"}
+            </button>
+            <button
+              type="button"
+              onClick={() => getDashboardSummary()}
+              className="bg-supporting_blue text-white rounded-[10px] py-2 px-4 text-[16px]"
+            >
+              {loading ? "Loading..." : "Refresh"}
+            </button>
+          </div>
         </div>
+
+        <Modal
+          title="Enter password to show numbers"
+          open={showPasswordModal}
+          onOk={checkPassword}
+          onCancel={closePasswordModal}
+          okText="Show"
+          confirmLoading={checking}
+          destroyOnClose
+        >
+          <Input.Password
+            autoFocus
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            onPressEnter={checkPassword}
+            placeholder="Password"
+            autoComplete="off"
+          />
+        </Modal>
 
         {error && (
           <div className="bg-white border border-primary text-primary rounded-[10px] p-4 mb-5">
@@ -176,33 +264,33 @@ const HomePage: React.FC<DashboardProps> = ({ dashboard_Red, getDashboardSummary
         <div className="grid grid-cols-2 xl:grid-cols-3 gap-4">
           <StatCard
             title="Today's Sales"
-            value={formatAmount(summary?.salesToday)}
-            note={`${summary?.servicesToday ?? 0} services`}
+            value={amount(summary?.salesToday)}
+            note={`${count(summary?.servicesToday)} services`}
             highlight
           />
           <StatCard
             title="This Week"
-            value={formatAmount(summary?.salesThisWeek)}
-            note={`${summary?.servicesThisWeek ?? 0} services since Monday`}
+            value={amount(summary?.salesThisWeek)}
+            note={`${count(summary?.servicesThisWeek)} services since Monday`}
           />
           <StatCard
             title="This Month"
-            value={formatAmount(summary?.salesThisMonth)}
-            note={`${summary?.servicesThisMonth ?? 0} services`}
+            value={amount(summary?.salesThisMonth)}
+            note={`${count(summary?.servicesThisMonth)} services`}
           />
           <StatCard
             title="Collected This Month"
-            value={formatAmount(summary?.collectionsThisMonth)}
+            value={amount(summary?.collectionsThisMonth)}
             note="Payments received"
           />
           <StatCard
             title="Customers Owe (Udhaar)"
-            value={formatAmount(summary?.receivablesTotal)}
-            note={`${summary?.customersWithDues ?? 0} customers with dues`}
+            value={amount(summary?.receivablesTotal)}
+            note={`${count(summary?.customersWithDues)} customers with dues`}
           />
           <StatCard
             title="Customers / Vehicles"
-            value={`${summary?.totalCustomers ?? 0} / ${summary?.totalVehicles ?? 0}`}
+            value={`${count(summary?.totalCustomers)} / ${count(summary?.totalVehicles)}`}
             note="Active customers / registered vehicles"
           />
         </div>
@@ -210,12 +298,14 @@ const HomePage: React.FC<DashboardProps> = ({ dashboard_Red, getDashboardSummary
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 mt-5">
           <Panel title="Sales vs Collections (last 12 months)" className="xl:col-span-2">
             <div className="h-[300px]">
-              <Bar data={salesChart} options={salesChartOptions} />
+              {revealed ? <Bar data={salesChart} options={salesChartOptions} /> : hiddenChart}
             </div>
           </Panel>
           <Panel title="Payment Types (this month)">
             <div className="h-[300px]">
-              {paymentTypes.length > 0 ? (
+              {!revealed ? (
+                hiddenChart
+              ) : paymentTypes.length > 0 ? (
                 <Doughnut data={paymentChart} options={paymentChartOptions} />
               ) : (
                 <p className="text-supporting_gray">No services this month yet.</p>
