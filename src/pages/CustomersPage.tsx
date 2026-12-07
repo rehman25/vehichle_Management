@@ -336,6 +336,7 @@ const handleDeleteCustomer = async (id: string) => {
         <div className="flex items-center justify-between">
                         <div className="flex items-center gap-4">
               <button
+                type="button"
                 onClick={() => setShowForm(false)}
                 className="flex items-center gap-4 bg-primary rounded-[10px] p-4 cursor-pointer py-3 px-4"
               >

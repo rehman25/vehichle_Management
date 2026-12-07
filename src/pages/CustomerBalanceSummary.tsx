@@ -4,6 +4,7 @@
 import Layout from "../constant/Layout";
 import { message, Modal } from "antd";
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router";
 import arrowIcon from "../assets/images/arrow-icon.svg";
 import saveIcon from "../assets/images/save-btn.svg";
 import * as report_actions from "../store/slice/customerBalanceSummary/index"
@@ -36,6 +37,7 @@ const CustomerBalanceSummary : React.FC<Service> = ({
   costumerBalance_Red,
   getCustomerBalanceReport
 }) => {
+  const navigate = useNavigate();
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(10);
 
@@ -189,6 +191,8 @@ const CustomerBalanceSummary : React.FC<Service> = ({
               </p>
               <div className="flex items-center gap-4">
                 <button
+                  type="button"
+                  onClick={() => navigate(-1)}
                   className="flex items-center gap-4 bg-primary rounded-[10px] p-4 cursor-pointer py-3 px-4"
                 >
                   <img src={arrowIcon} alt="arrowIcon-Icon" />
