@@ -10,6 +10,7 @@ import customerledger_Red from "./reducer/customerledger"
 import costumerBalance_Red from "./reducer/customerBalanceSummary";
 import generalTransaction_Red from './reducer/generalTransaction';
 import Item_Red from "./reducer/item"
+import dashboard_Red from "./reducer/dashboard";
 
 
 const reducers = combineReducers({
@@ -21,7 +22,8 @@ const reducers = combineReducers({
     customerledger_Red,
     costumerBalance_Red,
     generalTransaction_Red,
-    Item_Red
+    Item_Red,
+    dashboard_Red
 });
 
 const composeEnhancers =

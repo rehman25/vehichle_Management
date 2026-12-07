@@ -1,95 +1,276 @@
-import React from "react";
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import React, { useEffect } from "react";
 import Layout from "../constant/Layout";
-import { Bar } from "react-chartjs-2";
+import { Table } from "antd";
+import { connect } from "react-redux";
+import { Bar, Doughnut } from "react-chartjs-2";
 import {
   Chart as ChartJS,
+  ArcElement,
   BarElement,
   CategoryScale,
   LinearScale,
+  Legend,
   Title,
   Tooltip,
 } from "chart.js";
+import * as Action from "../store/slice/dashboard/index";
 
-ChartJS.register(BarElement, CategoryScale, LinearScale, Title, Tooltip);
+ChartJS.register(ArcElement, BarElement, CategoryScale, LinearScale, Legend, Title, Tooltip);
 
-type HomePageProps = {};
+// Chart.js needs raw values; these are the Tailwind tokens from tailwind.config.js
+const CHART_COLORS = {
+  primary: "#F15A24",
+  secondary: "#FAB328",
+  supporting_blue: "#2980B9",
+  supporting_green: "#02411D",
+  supporting_gray: "#494949",
+};
 
-const HomePage: React.FC<HomePageProps> = () => {
-  const data = {
-    labels: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug"],
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+const formatAmount = (value: number) =>
+  `Rs:${Number(value || 0).toLocaleString("en-PK", { maximumFractionDigits: 0 })}`;
+
+// "2026-01" -> "Jan 26"
+const formatMonth = (month: string) => {
+  const [year, monthNumber] = month.split("-");
+  return `${MONTHS[Number(monthNumber) - 1]} ${year.slice(2)}`;
+};
+
+interface DashboardProps {
+  dashboard_Red: any;
+  getDashboardSummary: () => unknown;
+}
+
+interface StatCardProps {
+  title: string;
+  value: string;
+  note?: string;
+  highlight?: boolean;
+}
+
+const StatCard: React.FC<StatCardProps> = ({ title, value, note, highlight }) => (
+  <div
+    className={`rounded-[10px] p-4 shadow-sm ${
+      highlight ? "bg-primary text-white" : "bg-white border border-gray-200"
+    }`}
+  >
+    <p className={`text-[14px] ${highlight ? "text-white" : "text-supporting_gray"}`}>{title}</p>
+    <p className="text-[24px] font-bold mt-1">{value}</p>
+    {note && (
+      <p className={`text-[13px] mt-1 ${highlight ? "text-white" : "text-supporting_gray"}`}>{note}</p>
+    )}
+  </div>
+);
+
+const Panel: React.FC<{ title: string; children: React.ReactNode; className?: string }> = ({
+  title,
+  children,
+  className = "",
+}) => (
+  <div className={`bg-white border border-gray-200 rounded-[10px] p-4 shadow-sm ${className}`}>
+    <p className="text-[16px] text-supporting_gray font-bold mb-3">{title}</p>
+    {children}
+  </div>
+);
+
+const HomePage: React.FC<DashboardProps> = ({ dashboard_Red, getDashboardSummary }) => {
+  useEffect(() => {
+    getDashboardSummary();
+  }, [getDashboardSummary]);
+
+  const summary = dashboard_Red?.data?.data;
+  const loading = dashboard_Red?.loading;
+  const error = !loading && !summary && dashboard_Red?.dataSingle?.length > 0;
+
+  const monthlySales: any[] = summary?.monthlySales ?? [];
+  const paymentTypes: any[] = summary?.paymentTypes ?? [];
+
+  const salesChart = {
+    labels: monthlySales.map((m) => formatMonth(m.month)),
+    datasets: [
+      { label: "Sales", data: monthlySales.map((m) => m.sales), backgroundColor: CHART_COLORS.supporting_blue },
+      { label: "Collections", data: monthlySales.map((m) => m.collections), backgroundColor: CHART_COLORS.secondary },
+    ],
+  };
+
+  const salesChartOptions = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { position: "bottom" as const },
+      tooltip: {
+        callbacks: { label: (ctx: any) => `${ctx.dataset.label}: ${formatAmount(ctx.raw)}` },
+      },
+    },
+    scales: {
+      y: { ticks: { callback: (value: any) => Number(value).toLocaleString("en-PK") } },
+    },
+  };
+
+  const paymentChart = {
+    labels: paymentTypes.map((p) => p.paymentType),
     datasets: [
       {
-        label: "Product A",
-        data: [0.2, 0.3, 0.4, 0.3, 0.5, 0.4, 0.6, 0.7],
-        backgroundColor: "#0D47A1", // Dark blue
-        borderWidth: 1,
-      },
-      {
-        label: "Product B",
-        data: [0.4, 0.2, 0.3, 0.3, 0.2, 0.4, 0.2, 0.1],
-        backgroundColor: "#1E88E5", // Light blue
-        borderWidth: 1,
+        data: paymentTypes.map((p) => p.amount),
+        backgroundColor: [
+          CHART_COLORS.supporting_blue,
+          CHART_COLORS.secondary,
+          CHART_COLORS.primary,
+          CHART_COLORS.supporting_green,
+          CHART_COLORS.supporting_gray,
+        ],
       },
     ],
   };
 
-  const options = {
+  const paymentChartOptions = {
     responsive: true,
+    maintainAspectRatio: false,
     plugins: {
-      title: {
-        display: true,
-        text: "Monthly Income Sale Wise",
-        font: {
-          size: 16,
-        },
-      },
-      legend: {
-        display: false,
-      },
+      legend: { position: "bottom" as const },
       tooltip: {
-        enabled: true,
-      },
-    },
-    scales: {
-      x: {
-        title: {
-          display: true,
-          text: "Sales",
-        },
-        grid: {
-          drawBorder: false,
-          color: "#e5e7eb",
-        },
-      },
-      y: {
-        title: {
-          display: true,
-          text: "Months",
-        },
-        grid: {
-          drawBorder: false,
-          color: "#e5e7eb",
-        },
+        callbacks: { label: (ctx: any) => `${ctx.label}: ${formatAmount(ctx.raw)}` },
       },
     },
   };
 
+  const productColumns = [
+    { title: "Product", dataIndex: "productName", key: "productName" },
+    { title: "Qty", dataIndex: "quantity", key: "quantity", width: 70 },
+    { title: "Amount", dataIndex: "amount", key: "amount", render: (v: number) => formatAmount(v) },
+  ];
+
+  const dueColumns = [
+    { title: "Customer", dataIndex: "customerName", key: "customerName" },
+    { title: "Mobile", dataIndex: "mobileNumber", key: "mobileNumber" },
+    { title: "Due", dataIndex: "amountDue", key: "amountDue", render: (v: number) => formatAmount(v) },
+  ];
+
+  const stockColumns = [
+    { title: "Item", dataIndex: "productName", key: "productName" },
+    { title: "In Stock", dataIndex: "availableQuantity", key: "availableQuantity", width: 90 },
+  ];
+
   return (
     <Layout>
-      <div className="p-3">
-        <div className="grid grid-cols-2 gap-4">
-          {Array.from({ length: 6 }).map((_, index) => (
-            <div
-              className="w-full h-auto flex justify-center items-center"
-              key={index}
-            >
-              <Bar data={data} options={options} />
+      <div className="p-2">
+        <div className="flex items-center justify-between mb-5">
+          <p className="text-[24px] text-supporting_gray border-l border-[#000000] pl-4">Dashboard</p>
+          <button
+            type="button"
+            onClick={() => getDashboardSummary()}
+            className="bg-supporting_blue text-white rounded-[10px] py-2 px-4 text-[16px]"
+          >
+            {loading ? "Loading..." : "Refresh"}
+          </button>
+        </div>
+
+        {error && (
+          <div className="bg-white border border-primary text-primary rounded-[10px] p-4 mb-5">
+            Dashboard data could not be loaded. Please try Refresh.
+          </div>
+        )}
+
+        <div className="grid grid-cols-2 xl:grid-cols-3 gap-4">
+          <StatCard
+            title="Today's Sales"
+            value={formatAmount(summary?.salesToday)}
+            note={`${summary?.servicesToday ?? 0} services`}
+            highlight
+          />
+          <StatCard
+            title="This Week"
+            value={formatAmount(summary?.salesThisWeek)}
+            note={`${summary?.servicesThisWeek ?? 0} services since Monday`}
+          />
+          <StatCard
+            title="This Month"
+            value={formatAmount(summary?.salesThisMonth)}
+            note={`${summary?.servicesThisMonth ?? 0} services`}
+          />
+          <StatCard
+            title="Collected This Month"
+            value={formatAmount(summary?.collectionsThisMonth)}
+            note="Payments received"
+          />
+          <StatCard
+            title="Customers Owe (Udhaar)"
+            value={formatAmount(summary?.receivablesTotal)}
+            note={`${summary?.customersWithDues ?? 0} customers with dues`}
+          />
+          <StatCard
+            title="Customers / Vehicles"
+            value={`${summary?.totalCustomers ?? 0} / ${summary?.totalVehicles ?? 0}`}
+            note="Active customers / registered vehicles"
+          />
+        </div>
+
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 mt-5">
+          <Panel title="Sales vs Collections (last 12 months)" className="xl:col-span-2">
+            <div className="h-[300px]">
+              <Bar data={salesChart} options={salesChartOptions} />
             </div>
-          ))}
+          </Panel>
+          <Panel title="Payment Types (this month)">
+            <div className="h-[300px]">
+              {paymentTypes.length > 0 ? (
+                <Doughnut data={paymentChart} options={paymentChartOptions} />
+              ) : (
+                <p className="text-supporting_gray">No services this month yet.</p>
+              )}
+            </div>
+          </Panel>
+        </div>
+
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 mt-5">
+          <Panel title="Top Products (this month)">
+            <Table
+              className="custom-table"
+              loading={loading}
+              columns={productColumns}
+              dataSource={summary?.topProducts ?? []}
+              rowKey="productId"
+              pagination={false}
+              size="small"
+              bordered={true}
+            />
+          </Panel>
+          <Panel title="Highest Dues">
+            <Table
+              className="custom-table"
+              loading={loading}
+              columns={dueColumns}
+              dataSource={summary?.topDues ?? []}
+              rowKey="customerId"
+              pagination={false}
+              size="small"
+              bordered={true}
+            />
+          </Panel>
+          <Panel title="Low Stock (5 or less)">
+            <Table
+              className="custom-table"
+              loading={loading}
+              columns={stockColumns}
+              dataSource={summary?.lowStock ?? []}
+              rowKey="productId"
+              pagination={false}
+              size="small"
+              bordered={true}
+            />
+          </Panel>
         </div>
       </div>
     </Layout>
   );
 };
 
-export default HomePage;
+function mapStateToProps(state: any) {
+  return {
+    dashboard_Red: state.dashboard_Red,
+  };
+}
+
+export default connect(mapStateToProps, Action)(HomePage);
