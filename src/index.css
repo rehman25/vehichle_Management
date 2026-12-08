@@ -28,31 +28,113 @@
 @tailwind components;
 @tailwind utilities;
 
+body {
+  background: #f5f6f8;
+  color: #1f2937;
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
 
+/* The pages draw their buttons as Tailwind-coloured divs/buttons; give them all the same feedback */
+button[class*="bg-primary"],
+button[class*="bg-secondary"],
+button[class*="bg-supporting_blue"],
+div.cursor-pointer[class*="bg-primary"],
+div.cursor-pointer[class*="bg-secondary"],
+div.cursor-pointer[class*="bg-supporting_blue"] {
+  transition: filter 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
+}
+
+button[class*="bg-primary"]:not(:disabled):hover,
+button[class*="bg-secondary"]:not(:disabled):hover,
+button[class*="bg-supporting_blue"]:not(:disabled):hover,
+div.cursor-pointer[class*="bg-primary"]:hover,
+div.cursor-pointer[class*="bg-secondary"]:hover,
+div.cursor-pointer[class*="bg-supporting_blue"]:hover {
+  filter: brightness(0.93);
+  box-shadow: 0 4px 10px rgba(16, 24, 40, 0.12);
+}
+
+button[class*="bg-primary"]:not(:disabled):active,
+button[class*="bg-secondary"]:not(:disabled):active,
+button[class*="bg-supporting_blue"]:not(:disabled):active,
+div.cursor-pointer[class*="bg-primary"]:active,
+div.cursor-pointer[class*="bg-secondary"]:active,
+div.cursor-pointer[class*="bg-supporting_blue"]:active {
+  transform: translateY(1px);
+}
+
+/* Data tables on the live pages */
 .custom-table {
   border-radius: 12px;
   overflow: hidden;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-  
-  .ant-table-thead > tr > th {
-    background: linear-gradient(135deg, #2980B9 0%, #2980B9 100%);
-    color: white !important;
-    font-weight: 600;
-    border-bottom: 2px solid #e2e8f0;
-  }
+  border: 1px solid #e5e7eb;
+  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.06);
+  background: #ffffff;
+}
 
-  .ant-table-tbody > tr:hover td {
-    background: #f8fafc !important;
-  }
+.custom-table .ant-table {
+  background: transparent;
+}
 
-  .action-icon {
-    transition: all 0.3s ease;
-    padding: 6px;
-    border-radius: 6px;
-    
-    &:hover {
-      background: #f1f5f9;
-      transform: translateY(-2px);
-    }
-  }
+.custom-table .ant-table-thead > tr > th {
+  background: #f8fafc !important;
+  color: #475569 !important;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-bottom: 1px solid #e5e7eb !important;
+}
+
+.custom-table .ant-table-thead > tr > th::before {
+  display: none;
+}
+
+.custom-table .ant-table-tbody > tr > td {
+  border-bottom: 1px solid #f1f5f9;
+  color: #1f2937;
+}
+
+.custom-table .ant-table-tbody > tr:last-child > td {
+  border-bottom: none;
+}
+
+.custom-table .ant-table-tbody > tr:hover > td {
+  background: #fff7f3 !important;
+}
+
+.custom-table .action-icon {
+  transition: all 0.2s ease;
+  padding: 6px;
+  border-radius: 6px;
+}
+
+.custom-table .action-icon:hover {
+  background: #f1f5f9;
+  transform: translateY(-1px);
+}
+
+/* Thin scrollbars for the sidebar and wide tables */
+.thin-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.thin-scroll::-webkit-scrollbar-thumb {
+  background: #d1d5db;
+  border-radius: 999px;
+}
+
+/* The live pages render their own antd Button inside each pagination item; drop the outer box */
+.ant-pagination .ant-pagination-item:has(.ant-btn) {
+  border: none;
+  background: transparent;
+}
+
+.ant-pagination .ant-pagination-item-active .ant-btn {
+  border-color: #f15a24;
+  color: #f15a24;
+  font-weight: 600;
 }

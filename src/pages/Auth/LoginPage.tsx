@@ -16,7 +16,9 @@ interface LoginPageProps {
 }
 
 const inputClass =
-  "w-full border-[1px] border-supporting_blue px-3 py-3 rounded-[10px] font-givonic-regular outline-none";
+  "w-full h-11 rounded-lg border border-gray-300 bg-white px-3 text-[15px] text-gray-800 outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20";
+
+const labelClass = "mb-1.5 block text-[14px] font-medium text-gray-700";
 
 const LoginPage: React.FC<LoginPageProps> = ({ auth_Red, login, setupAdmin, getSetupStatus }) => {
   const navigate = useNavigate();
@@ -68,34 +70,56 @@ const LoginPage: React.FC<LoginPageProps> = ({ auth_Red, login, setupAdmin, getS
   };
 
   return (
-    <div
-      style={{
-        backgroundImage: `url(${loginBg})`,
-      }}
-      className="min-h-screen bg-cover bg-center w-full flex flex-col justify-center items-center"
-    >
-      <div className="container flex justify-end px-4">
-        <form onSubmit={handleSubmit} className="w-full md:w-[50%] bg-black/85 p-6 rounded-[20px]">
-          <img className="h-[120px] w-auto" src={loginLogo} alt="loginLogo" />
+    <div className="min-h-screen w-full flex bg-[#f5f6f8]">
+      <div
+        style={{ backgroundImage: `url(${loginBg})` }}
+        className="relative hidden lg:flex lg:w-1/2 bg-cover bg-center"
+      >
+        <div className="absolute inset-0 bg-gradient-to-br from-black/85 via-black/70 to-primary/60" />
+        <div className="relative z-10 flex flex-col justify-between p-12 text-white">
+          <img className="h-[110px] w-auto self-start" src={loginLogo} alt="One Star" />
+          <div>
+            <h2 className="text-[34px] font-bold leading-tight">
+              One Star
+              <br />
+              <span className="text-secondary">Oil Change &amp; Workshop</span>
+            </h2>
+            <p className="mt-3 max-w-md text-[15px] text-white/80">
+              Job cards, customers, vehicles, payments and reminders, all in one place.
+            </p>
+          </div>
+          <p className="text-[13px] text-white/60">Main Star Gate, Karachi</p>
+        </div>
+      </div>
 
-          <h1 className="text-[36px] text-secondary font-givonic-bold pt-3">
-            {needsSetup ? "Create Admin Account" : "Sign In"}
+      <div className="flex w-full lg:w-1/2 items-center justify-center p-6">
+        <form
+          onSubmit={handleSubmit}
+          className="w-full max-w-[420px] rounded-2xl border border-gray-200 bg-white p-8 shadow-sm"
+        >
+          <img className="mb-4 h-[80px] w-auto lg:hidden" src={loginLogo} alt="One Star" />
+
+          <h1 className="text-[26px] font-bold text-gray-900">
+            {needsSetup ? "Create Admin Account" : "Welcome back"}
           </h1>
-          <p className="text-[#ffffff] text-[16px] font-givonic-regular mb-4">
+          <p className="mt-1 mb-6 text-[14px] text-gray-500">
             {needsSetup
               ? "No users exist yet. This first account will be the admin and can create users and roles for staff."
-              : "Welcome to One Star Oil Lube Shop. Sign in with the account your admin gave you."}
+              : "Sign in with the account your admin gave you."}
           </p>
 
           {expired && !needsSetup && (
-            <p className="text-secondary text-[15px] mb-3">Your session has ended. Please sign in again.</p>
+            <p className="mb-4 rounded-lg bg-orange-50 px-3 py-2 text-[14px] text-primary">
+              Your session has ended. Please sign in again.
+            </p>
           )}
 
           <div className="space-y-4">
             {needsSetup && (
-              <div className="space-y-2">
-                <p className="text-[18px] text-[#ffffff] font-givonic-regular">Full Name</p>
+              <div>
+                <label htmlFor="fullName" className={labelClass}>Full Name</label>
                 <input
+                  id="fullName"
                   type="text"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
@@ -104,9 +128,10 @@ const LoginPage: React.FC<LoginPageProps> = ({ auth_Red, login, setupAdmin, getS
                 />
               </div>
             )}
-            <div className="space-y-2">
-              <p className="text-[18px] text-[#ffffff] font-givonic-regular">Username</p>
+            <div>
+              <label htmlFor="username" className={labelClass}>Username</label>
               <input
+                id="username"
                 type="text"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
@@ -116,9 +141,10 @@ const LoginPage: React.FC<LoginPageProps> = ({ auth_Red, login, setupAdmin, getS
                 required
               />
             </div>
-            <div className="space-y-2">
-              <p className="text-[18px] text-[#ffffff] font-givonic-regular">Password</p>
+            <div>
+              <label htmlFor="password" className={labelClass}>Password</label>
               <input
+                id="password"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -128,9 +154,10 @@ const LoginPage: React.FC<LoginPageProps> = ({ auth_Red, login, setupAdmin, getS
               />
             </div>
             {needsSetup && (
-              <div className="space-y-2">
-                <p className="text-[18px] text-[#ffffff] font-givonic-regular">Confirm Password</p>
+              <div>
+                <label htmlFor="confirmPassword" className={labelClass}>Confirm Password</label>
                 <input
+                  id="confirmPassword"
                   type="password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
@@ -142,18 +169,20 @@ const LoginPage: React.FC<LoginPageProps> = ({ auth_Red, login, setupAdmin, getS
             )}
           </div>
 
-          {error && <p className="text-[#ff6b6b] text-[16px] mt-4">{error}</p>}
+          {error && (
+            <p className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-[14px] text-red-600">{error}</p>
+          )}
 
           <button
             type="submit"
             disabled={loading}
-            className="w-[185px] mt-6 h-[45px] border-[1px] rounded-[10px] border-supporting_blue text-secondary font-givonic-semibold bg-white disabled:opacity-60"
+            className="mt-6 h-11 w-full rounded-lg bg-primary text-[15px] font-semibold text-white disabled:opacity-60"
           >
-            {loading ? "Please wait..." : needsSetup ? "Create Admin" : "Login"}
+            {loading ? "Please wait..." : needsSetup ? "Create Admin" : "Sign In"}
           </button>
 
           {!needsSetup && (
-            <p className="text-[#ffffff] text-[15px] font-givonic-regular mt-5">
+            <p className="mt-5 text-center text-[13px] text-gray-500">
               Forgot your password? Ask the admin to reset it from Users.
             </p>
           )}

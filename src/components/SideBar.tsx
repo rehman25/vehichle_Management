@@ -106,7 +106,6 @@ const SideBar: React.FC<SideBarProps> = ({ isOpen, setIsOpen }) => {
         { name: "Roles & Permissions", route: "/roles", permission: P.RolesManage },
       ],
     },
-    { name: "Logout", icon: logoutSvg, route: LOGOUT_ROUTE },
   ];
 
   // Only what the signed-in user's permissions allow; a dropdown with nothing left disappears
@@ -137,105 +136,125 @@ const SideBar: React.FC<SideBarProps> = ({ isOpen, setIsOpen }) => {
     }
   }, [location]);
 
+  const initials = (user?.fullName || user?.username || "?")
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join("");
+
+  const isActive = (route: string) => route !== "" && activeMenu === route;
+
   return (
-    <div
-      className={`fixed top-0 left-0 h-full  transition-all duration-300 ${
-        isOpen ? "w-[20%]" : "w-0"
-      } overflow-y-auto`}
+    <aside
+      className={`fixed top-0 left-0 z-20 h-full bg-white border-r border-gray-200 transition-all duration-300 ${
+        isOpen ? "w-[260px]" : "w-0 border-r-0"
+      } overflow-hidden`}
     >
-      <div className="relative flex justify-center px-6 pt-5">
-        <div onClick={() => navigate(firstAllowedRoute() ?? "/sign-in")} className="cursor-pointer">
-          <img className="h-[130px] w-auto" src={logo} alt="app-logo" />
+      <div className="flex h-full w-[260px] flex-col">
+        <div className="relative flex items-center justify-center px-5 pt-5 pb-3">
+          <div onClick={() => navigate(firstAllowedRoute() ?? "/sign-in")} className="cursor-pointer">
+            <img className="h-[84px] w-auto" src={logo} alt="One Star" />
+          </div>
+          <button
+            type="button"
+            aria-label="Close menu"
+            onClick={() => setIsOpen(!isOpen)}
+            className="absolute top-4 right-4 flex h-8 w-8 items-center justify-center rounded-lg hover:bg-gray-100"
+          >
+            <img className="h-4 w-4" src={closeIcon} alt="" />
+          </button>
         </div>
-        <div onClick={() => setIsOpen(!isOpen)} className="absolute top-5 right-5 cursor-pointer">
-          <img src={closeIcon} alt="closeIcon" />
-        </div>
-      </div>
 
-      <div className="mt-5">
-        {isOpen &&
-          menuItems.map((item, index) => (
-            <div key={index} className="flex flex-col">
-              <div
-                onClick={() =>
-                  item.isDropDown
-                    ? toggleDropdown(index)
-                    : handleActive(item.route)
-                }
-                className={`cursor-pointer flex items-center justify-start px-10 py-3 ${
-                  activeMenu === item.route ? "bg-secondary" : "bg-transparent"
-                }`}
-              >
+        <nav className="thin-scroll flex-1 overflow-y-auto px-3 py-2">
+          {menuItems.map((item, index) => {
+            const childActive =
+              item.isDropDown && item.dropdownItems?.some((d) => d.route === activeMenu);
+            const active = isActive(item.route);
+            return (
+              <div key={index} className="mb-1 flex flex-col">
                 <div
-                  className={`transition-all ${
-                    activeMenu === item.route
-                      ? "filter invert hue-rotate-90"
-                      : ""
+                  onClick={() => (item.isDropDown ? toggleDropdown(index) : handleActive(item.route))}
+                  className={`flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 transition-colors ${
+                    active
+                      ? "bg-primary text-white shadow-sm"
+                      : childActive
+                      ? "bg-orange-50 text-primary"
+                      : "text-gray-700 hover:bg-gray-100"
                   }`}
                 >
-                  <img src={item.icon} alt={`${item.name}-icon`} style={{width:"35px", height:"25px"}} />
-                </div>
-
-                <span
-                  className={`mx-5 text-[14px] ${
-                    activeMenu === item.route
-                      ? "text-[#ffffff]"
-                      : "text-[#000000]"
-                  }`}
-                >
-                  {item.name}
-                </span>
-                {item.isDropDown && (
-                  <div>
+                  <img
+                    src={item.icon}
+                    alt=""
+                    className={`h-[22px] w-[22px] object-contain ${active ? "brightness-0 invert" : "opacity-80"}`}
+                  />
+                  <span className={`flex-1 text-[14px] ${active || childActive ? "font-semibold" : ""}`}>
+                    {item.name}
+                  </span>
+                  {item.isDropDown && (
                     <img
                       src={downArrow}
-                      alt={`downArrow`}
-                      className={`transition-transform ${
-                        openDropdowns[index] ? "rotate-180" : ""
-                      }`}
+                      alt=""
+                      className={`h-3 w-3 opacity-60 transition-transform ${openDropdowns[index] ? "rotate-180" : ""}`}
                     />
+                  )}
+                </div>
+
+                {item.isDropDown && openDropdowns[index] && (
+                  <div className="ml-6 mt-1 border-l border-gray-200 pl-3">
+                    {item.dropdownItems?.map((dropdownItem, idx) => (
+                      <div
+                        key={idx}
+                        onClick={() => handleActive(dropdownItem.route)}
+                        className={`mb-0.5 cursor-pointer rounded-md px-3 py-2 text-[13.5px] transition-colors ${
+                          isActive(dropdownItem.route)
+                            ? "bg-primary font-semibold text-white"
+                            : "text-gray-600 hover:bg-gray-100"
+                        }`}
+                      >
+                        {dropdownItem.name}
+                      </div>
+                    ))}
                   </div>
                 )}
               </div>
+            );
+          })}
+        </nav>
 
-              {item.isDropDown && openDropdowns[index] && (
-                <div className="px-10 my-2">
-                  {item.dropdownItems?.map((dropdownItem, idx) => (
-                    <div
-                      key={idx}
-                      onClick={() => handleActive(dropdownItem.route)}
-                      className={`cursor-pointer py-2 px-4 ${
-                        activeMenu === dropdownItem.route
-                          ? "bg-secondary text-[#ffffff]"
-                          : "bg-transparent text-[#000000]"
-                      }`}
-                    >
-                      <span className="mx-5 text-[14px]">
-                        {dropdownItem.name}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
+        {user && (
+          <div className="border-t border-gray-200 p-4">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-secondary text-[14px] font-bold text-white">
+                {initials}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[14px] font-semibold text-gray-800">{user.fullName || user.username}</p>
+                <p className="truncate text-[12px] text-gray-500">{user.roleName}</p>
+              </div>
             </div>
-          ))}
+            <div className="mt-3 flex gap-2">
+              <button
+                type="button"
+                onClick={() => setShowChangePassword(true)}
+                className="flex-1 rounded-lg border border-gray-200 px-2 py-1.5 text-[12.5px] text-gray-700 hover:bg-gray-50"
+              >
+                Change password
+              </button>
+              <button
+                type="button"
+                onClick={() => handleActive(LOGOUT_ROUTE)}
+                className="flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-[12.5px] text-gray-700 hover:border-primary hover:text-primary"
+              >
+                <img src={logoutSvg} alt="" className="h-4 w-4" />
+                Logout
+              </button>
+            </div>
+          </div>
+        )}
       </div>
-
-      {isOpen && user && (
-        <div className="mx-6 my-6 border-t border-gray-200 pt-4">
-          <p className="text-[14px] text-[#000000] font-bold">{user.fullName || user.username}</p>
-          <p className="text-[13px] text-supporting_gray">{user.roleName}</p>
-          <button
-            type="button"
-            onClick={() => setShowChangePassword(true)}
-            className="mt-2 text-[13px] text-supporting_blue underline"
-          >
-            Change password
-          </button>
-        </div>
-      )}
       <ChangePasswordModal open={showChangePassword} onClose={() => setShowChangePassword(false)} />
-    </div>
+    </aside>
   );
 };
 

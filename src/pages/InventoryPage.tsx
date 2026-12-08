@@ -101,7 +101,7 @@ const InventoryPage = () => {
       {inventoryTab === "IN" && (
         <div className="p-2">
           <div className="flex items-center justify-between">
-            <p className="text-[24px] text-supporting_gray border-l border-[#000000] pl-4">
+            <p className="text-[22px] font-semibold text-gray-800 border-l-4 border-primary pl-3">
               Inventory In
             </p>
             <div className="flex items-center gap-4">
@@ -128,7 +128,7 @@ const InventoryPage = () => {
       {inventoryTab === "OUT" && (
         <div className="p-2">
           <div className="flex items-center justify-between">
-            <p className="text-[24px] text-supporting_gray border-l border-[#000000] pl-4">
+            <p className="text-[22px] font-semibold text-gray-800 border-l-4 border-primary pl-3">
               Inventory Out
             </p>
             <div className="flex items-center gap-4">

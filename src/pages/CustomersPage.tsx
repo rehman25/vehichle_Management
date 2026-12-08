@@ -301,7 +301,7 @@ const handleDeleteCustomer = async (id: string) => {
         <div className="p-2">
 
           <div className="flex items-center justify-between">
-            <p className="text-[24px] text-supporting_gray border-l border-[#000000] pl-4">
+            <p className="text-[22px] font-semibold text-gray-800 border-l-4 border-primary pl-3">
               Add Customer
                           </p>
           </div>
@@ -379,7 +379,7 @@ const handleDeleteCustomer = async (id: string) => {
 
           <div className="mt-6 flex justify-between items-center bg-white p-4 rounded-lg shadow-sm">
             <div className="text-gray-500">
-              Showing {(currentPage) * pageSize + 1} to {Math.min(currentPage * pageSize, totalRecords)} of {totalRecords} entries
+              Showing {totalRecords === 0 ? 0 : (currentPage - 1) * pageSize + 1} to {Math.min(currentPage * pageSize, totalRecords)} of {totalRecords} entries
             </div>
 
             <Pagination

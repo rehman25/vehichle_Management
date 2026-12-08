@@ -138,7 +138,7 @@ const RolesPage: React.FC<RolesPageProps> = ({
     <Layout>
       <div className="p-2">
         <div className="flex items-center justify-between mb-5">
-          <p className="text-[24px] text-supporting_gray border-l border-[#000000] pl-4">Roles & Permissions</p>
+          <p className="text-[22px] font-semibold text-gray-800 border-l-4 border-primary pl-3">Roles & Permissions</p>
           <button
             type="button"
             onClick={() => setForm({ id: 0, name: "", permissions: [] })}

@@ -6,6 +6,8 @@ type LayoutHeaderProps = {
   value?:string;
   titleName?: string;
   onAddNew?: () => void;
+  // The "Today / This Week / This Month" pills were hardcoded numbers; they are no longer drawn,
+  // the prop stays so existing pages compile. Real figures live on the Dashboard.
   removeStatistics?: boolean;
   removeBtn?: boolean;
   dateExist?: boolean;
@@ -15,11 +17,29 @@ type LayoutHeaderProps = {
 
 };
 
+const fieldClass =
+  "h-10 rounded-lg border border-gray-300 bg-white px-3 text-[14px] text-gray-800 outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20";
+
+const SearchIcon = () => (
+  <svg
+    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <circle cx="11" cy="11" r="7" />
+    <path d="m20 20-3.5-3.5" />
+  </svg>
+);
+
 const LayoutHeader: React.FC<LayoutHeaderProps> = ({
   titleName,
   onAddNew,
   value,
-  removeStatistics,
   removeBtn = false,
   dateExist,
   addBtnText = "Add New",
@@ -27,84 +47,48 @@ const LayoutHeader: React.FC<LayoutHeaderProps> = ({
   onChange
 }) => {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4 p-2">
-      <div className="flex items-center gap-4 bg-secondary rounded-[10px] w-auto py-3 px-4">
-        <img
-          className="filter invert hue-rotate-90"
-          src={servicesSvg}
-          alt="Services-icon"
-        />
-        <span className="text-[16px] text-white">{titleName}</span>
+    <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
+      <div className="flex items-center gap-3">
+        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary shadow-sm">
+          <img className="h-6 w-6 brightness-0 invert" src={servicesSvg} alt="" />
+        </div>
+        <h1 className="text-[22px] font-semibold text-gray-800">{titleName}</h1>
       </div>
 
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-3">
         {dateExist ? (
-          <div className="flex items-center">
-            <div className="flex items-center">
-              <div className="text-[16px]">From Date</div>
-              <input
-                type="date"
-                className="w-[150px] max-w-full border border-supporting_blue px-2 py-2 font-givonic-regular outline-none placeholder:text-black text-[16px] mx-4 rounded-[10px]"
-                placeholder="Search"
-                value={value}
-                 
-                
-                
-              />
-            </div>
-
-            <div className="flex items-center">
-              <div className="text-[16px]">To Date</div>
-              <input
-                type="date"
-                className="w-[150px] max-w-full border border-supporting_blue px-2 py-2 font-givonic-regular outline-none placeholder:text-black text-[16px] mx-4 rounded-[10px]"
-                placeholder="Search"
-              />
-            </div>
+          <div className="flex items-center gap-3">
+            <label className="flex items-center gap-2 text-[14px] text-gray-600">
+              From
+              <input type="date" className={`${fieldClass} w-[160px]`} value={value} />
+            </label>
+            <label className="flex items-center gap-2 text-[14px] text-gray-600">
+              To
+              <input type="date" className={`${fieldClass} w-[160px]`} />
+            </label>
           </div>
         ) : (
-          <input
-            type="text"
-            className="w-[344px] max-w-full border border-supporting_blue px-2 py-2 font-givonic-regular outline-none placeholder:text-black text-[16px]"
-            placeholder="Search"
-            onChange={onChange}
-            onKeyDown={onKeyDown} 
-          />
-        )}
-
-        {!removeStatistics && (
-          <div className="flex items-center gap-4 bg-supporting_blue py-3 px-4 rounded-[10px]">
-            <div className="flex items-center gap-2">
-              <span className="text-[16px] text-white">Today</span>
-              <div className="bg-white h-[28px] rounded-full flex items-center px-2">
-                <span className="text-[13px]">18500</span>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span className="text-[16px] text-white">This Week</span>
-              <div className="bg-white h-[28px] rounded-full flex items-center px-2">
-                <span className="text-[13px]">1850000</span>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span className="text-[16px] text-white">This Month</span>
-              <div className="bg-white h-[28px] rounded-full flex items-center px-2">
-                <span className="text-[13px]">2285000</span>
-              </div>
-            </div>
+          <div className="relative">
+            <SearchIcon />
+            <input
+              type="text"
+              className={`${fieldClass} w-[320px] max-w-full pl-9`}
+              placeholder="Search..."
+              onChange={onChange}
+              onKeyDown={onKeyDown}
+            />
           </div>
         )}
 
         {!removeBtn && (
-          <div
+          <button
+            type="button"
             onClick={onAddNew}
-            className="flex items-center gap-4 bg-supporting_blue rounded-[10px] py-3 px-4 cursor-pointer"
+            className="flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-[14px] font-semibold text-white"
           >
-            <img src={plusIcon} alt="Add New Icon" />
-            <span className="text-[16px] text-white">{addBtnText}</span>
-          </div>
+            <img className="h-3.5 w-3.5" src={plusIcon} alt="" />
+            {addBtnText}
+          </button>
         )}
       </div>
     </div>

@@ -152,7 +152,7 @@ const UsersPage: React.FC<UsersPageProps> = ({ user_Red, role_Red, getUsers, add
     <Layout>
       <div className="p-2">
         <div className="flex items-center justify-between mb-5">
-          <p className="text-[24px] text-supporting_gray border-l border-[#000000] pl-4">Users</p>
+          <p className="text-[22px] font-semibold text-gray-800 border-l-4 border-primary pl-3">Users</p>
           <button
             type="button"
             onClick={() => setForm({ ...emptyForm })}
