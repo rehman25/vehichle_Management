@@ -13,6 +13,8 @@ import * as yup from "yup";
 import { yupResolver } from "@hookform/resolvers/yup";
 import * as Action from "../store/slice/vehicle/index";
 import { connect } from "react-redux";
+import { can } from "../auth/session";
+import { P } from "../auth/permissions";
 import { format } from "date-fns";
 import { MdOutlineKeyboardArrowLeft } from "react-icons/md";
 import { MdKeyboardArrowRight } from "react-icons/md";
@@ -235,12 +237,14 @@ const VehiclePage: React.FC<Vehicle> = ({
 
       render: (_: any, record: any) => (
         <Space size="middle">
-          <FaEdit
-            size={24}
-            color="blue"
-            style={{ cursor: "pointer" }}
-            onClick={() => handleEditCustomer(record.id)}
-          />
+          {can(P.VehiclesEdit) && (
+            <FaEdit
+              size={24}
+              color="blue"
+              style={{ cursor: "pointer" }}
+              onClick={() => handleEditCustomer(record.id)}
+            />
+          )}
         </Space>
       ),
     },
@@ -709,6 +713,7 @@ const VehiclePage: React.FC<Vehicle> = ({
           <LayoutHeader
             titleName={"Vehicles"}
             onAddNew={() => setShowForm(true)}
+            removeBtn={!can(P.VehiclesAdd)}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
           <Table

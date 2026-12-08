@@ -6,6 +6,8 @@ import { Table, Pagination, Button, Space, message, Spin } from "antd";
 import saveIcon from "../assets/images/save-btn.svg";
 import * as Action from "../store/slice/item/index";
 import { connect } from "react-redux";
+import { can } from "../auth/session";
+import { P } from "../auth/permissions";
 import { MdOutlineKeyboardArrowLeft } from "react-icons/md";
 import { MdKeyboardArrowRight } from "react-icons/md";
 import { useForm } from "react-hook-form";
@@ -114,14 +116,15 @@ const ItemsPage: React.FC<Customer> = ({
       title: "Actions",
       dataIndex: "Actions",
       key: "Actions",
-      render: (_: any, record: any) => (
-        <FaRegEdit
-          color="blue"
-          size={20}
-          style={{ cursor: "pointer" }}
-          onClick={() => handleEditItem(record)}
-        />
-      ),
+      render: (_: any, record: any) =>
+        can(P.ItemsEdit) ? (
+          <FaRegEdit
+            color="blue"
+            size={20}
+            style={{ cursor: "pointer" }}
+            onClick={() => handleEditItem(record)}
+          />
+        ) : null,
     },
   ];
 
@@ -278,6 +281,7 @@ const ItemsPage: React.FC<Customer> = ({
   return (
     <Layout>
       <Spin fullscreen spinning={isLoader} />
+      {(isEditing ? can(P.ItemsEdit) : can(P.ItemsAdd)) && (
       <form action="" onSubmit={handleSubmit(AddItems)}>
         <div className="p-2">
           <div className="flex items-center justify-between">
@@ -373,6 +377,7 @@ const ItemsPage: React.FC<Customer> = ({
           <span className="text-[16px] text-white">{isEditing ? "Update" : "Save"}</span>
         </button>
       </form>
+      )}
       <div className="mt-5">
         <div className="mb-4">
           <p>Search Item</p>

@@ -12,6 +12,8 @@ import generalTransaction_Red from './reducer/generalTransaction';
 import Item_Red from "./reducer/item"
 import dashboard_Red from "./reducer/dashboard";
 import reminder_Red from "./reducer/reminder";
+import auth_Red from "./reducer/auth";
+import { role_Red, user_Red } from "./reducer/userManagement";
 
 
 const reducers = combineReducers({
@@ -25,7 +27,10 @@ const reducers = combineReducers({
     generalTransaction_Red,
     Item_Red,
     dashboard_Red,
-    reminder_Red
+    reminder_Red,
+    auth_Red,
+    user_Red,
+    role_Red
 });
 
 const composeEnhancers =

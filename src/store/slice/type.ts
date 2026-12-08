@@ -61,3 +61,17 @@ export const REMINDER_DUE_START = "REMINDER DUE START" as const;
 export const REMINDER_DUE_END = "REMINDER DUE END" as const;
 export const REMINDER_DUE_DATA = "REMINDER DUE DATA" as const;
 export const REMINDER_MARK_SENT_DATA = "REMINDER MARK SENT DATA" as const;
+
+export const AUTH_START = "AUTH START" as const;
+export const AUTH_END = "AUTH END" as const;
+export const AUTH_DATA = "AUTH DATA" as const;
+export const AUTH_SETUP_STATUS_DATA = "AUTH SETUP STATUS DATA" as const;
+
+export const USERS_START = "USERS START" as const;
+export const USERS_END = "USERS END" as const;
+export const USERS_DATA = "USERS DATA" as const;
+
+export const ROLES_START = "ROLES START" as const;
+export const ROLES_END = "ROLES END" as const;
+export const ROLES_DATA = "ROLES DATA" as const;
+export const ROLES_CATALOG_DATA = "ROLES CATALOG DATA" as const;

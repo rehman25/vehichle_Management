@@ -13,6 +13,20 @@ import messageSvg from "../assets/images/message-icon.svg";
 import logoutSvg from "../assets/images/logout-icon.svg";
 import downArrow from "../assets/images/dropdown-icon.svg";
 import { useLocation, useNavigate } from "react-router";
+import { ADMIN_ONLY, P } from "../auth/permissions";
+import { can, clearSession, firstAllowedRoute, getCurrentUser } from "../auth/session";
+import ChangePasswordModal from "./ChangePasswordModal";
+
+type MenuItem = {
+  name: string;
+  icon: string;
+  route: string;
+  permission?: string; // omitted = everyone signed in
+  isDropDown?: boolean;
+  dropdownItems?: { name: string; route: string; permission: string }[];
+};
+
+const LOGOUT_ROUTE = "/logout";
 
 type SideBarProps = {
   isOpen: boolean;
@@ -26,7 +40,15 @@ const SideBar: React.FC<SideBarProps> = ({ isOpen, setIsOpen }) => {
     [key: number]: boolean;
   }>({});
 
+  const [showChangePassword, setShowChangePassword] = useState(false);
+  const user = getCurrentUser();
+
   const handleActive = (route: string) => {
+    if (route === LOGOUT_ROUTE) {
+      clearSession();
+      navigate("/sign-in", { replace: true });
+      return;
+    }
     setActiveMenu(route);
     navigate(route);
   };
@@ -38,15 +60,15 @@ const SideBar: React.FC<SideBarProps> = ({ isOpen, setIsOpen }) => {
     }));
   };
 
-  const menuItems = [
-    { name: "Dashboard", icon: dashboardSvg, route: "/dashboard" },
-    { name: "Services", icon: servicesSvg, route: "/services" },
-    { name: "Customers", icon: customerSvg, route: "/customers" },
-    { name: "Vehicle", icon: vehicle, route: "/Vehicle" },
-    { name: "Transfer", icon: Transfer, route: "/TransferVehicle" },
-    { name: "Payment & Collection", icon: payment, route: "/PaymentCollections" },
-    { name: "Items", icon: itemSvg, route: "/items" },
-    { name: "WhatsApp Reminders", icon: messageSvg, route: "/reminders" },
+  const allMenuItems: MenuItem[] = [
+    { name: "Dashboard", icon: dashboardSvg, route: "/dashboard", permission: P.DashboardView },
+    { name: "Services", icon: servicesSvg, route: "/services", permission: P.ServicesView },
+    { name: "Customers", icon: customerSvg, route: "/customers", permission: P.CustomersView },
+    { name: "Vehicle", icon: vehicle, route: "/Vehicle", permission: P.VehiclesView },
+    { name: "Transfer", icon: Transfer, route: "/TransferVehicle", permission: P.VehiclesTransfer },
+    { name: "Payment & Collection", icon: payment, route: "/PaymentCollections", permission: P.PaymentsAdd },
+    { name: "Items", icon: itemSvg, route: "/items", permission: P.ItemsView },
+    { name: "WhatsApp Reminders", icon: messageSvg, route: "/reminders", permission: P.RemindersView },
     // { name: "Sales", icon: salesSvg, route: "/sales" },
     // {
     //   name: "Expenses",
@@ -68,14 +90,33 @@ const SideBar: React.FC<SideBarProps> = ({ isOpen, setIsOpen }) => {
       route: "",
       isDropDown: true,
       dropdownItems: [
-        { name: "Customer Ledger", route: "/CustomerLedger" },
-        { name: "Customer Balance", route: "/CustomerBalanceSummary" },
-        { name: "General Transaction", route: "/GeneralTransaction" },
-        { name: "Credit Servicing", route: "/credit-servicing" },
+        { name: "Customer Ledger", route: "/CustomerLedger", permission: P.ReportsCustomerLedger },
+        { name: "Customer Balance", route: "/CustomerBalanceSummary", permission: P.ReportsCustomerBalance },
+        { name: "General Transaction", route: "/GeneralTransaction", permission: P.ReportsGeneralTransaction },
+        { name: "Credit Servicing", route: "/credit-servicing", permission: ADMIN_ONLY },
       ],
     },
-    { name: "Logout", icon: logoutSvg, route: "/" },
+    {
+      name: "User Management",
+      icon: customerSvg,
+      route: "",
+      isDropDown: true,
+      dropdownItems: [
+        { name: "Users", route: "/users", permission: P.UsersManage },
+        { name: "Roles & Permissions", route: "/roles", permission: P.RolesManage },
+      ],
+    },
+    { name: "Logout", icon: logoutSvg, route: LOGOUT_ROUTE },
   ];
+
+  // Only what the signed-in user's permissions allow; a dropdown with nothing left disappears
+  const menuItems = allMenuItems
+    .map((item) =>
+      item.isDropDown ? { ...item, dropdownItems: item.dropdownItems?.filter((d) => can(d.permission)) } : item
+    )
+    .filter((item) =>
+      item.isDropDown ? (item.dropdownItems?.length ?? 0) > 0 : !item.permission || can(item.permission)
+    );
 
   useEffect(() => {
     const activeRoute = menuItems.find(
@@ -103,7 +144,7 @@ const SideBar: React.FC<SideBarProps> = ({ isOpen, setIsOpen }) => {
       } overflow-y-auto`}
     >
       <div className="relative flex justify-center px-6 pt-5">
-        <div onClick={() => navigate("/dashboard")} className="cursor-pointer">
+        <div onClick={() => navigate(firstAllowedRoute() ?? "/sign-in")} className="cursor-pointer">
           <img className="h-[130px] w-auto" src={logo} alt="app-logo" />
         </div>
         <div onClick={() => setIsOpen(!isOpen)} className="absolute top-5 right-5 cursor-pointer">
@@ -179,6 +220,21 @@ const SideBar: React.FC<SideBarProps> = ({ isOpen, setIsOpen }) => {
             </div>
           ))}
       </div>
+
+      {isOpen && user && (
+        <div className="mx-6 my-6 border-t border-gray-200 pt-4">
+          <p className="text-[14px] text-[#000000] font-bold">{user.fullName || user.username}</p>
+          <p className="text-[13px] text-supporting_gray">{user.roleName}</p>
+          <button
+            type="button"
+            onClick={() => setShowChangePassword(true)}
+            className="mt-2 text-[13px] text-supporting_blue underline"
+          >
+            Change password
+          </button>
+        </div>
+      )}
+      <ChangePasswordModal open={showChangePassword} onClose={() => setShowChangePassword(false)} />
     </div>
   );
 };

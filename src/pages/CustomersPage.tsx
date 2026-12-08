@@ -9,6 +9,8 @@ import saveIcon from "../assets/images/save-btn.svg";
 import addIcon from "../assets/images/add-icon.svg";
 import * as Action from '../store/slice/customer/index'
 import { connect } from "react-redux";
+import { can } from "../auth/session";
+import { P } from "../auth/permissions";
 import { MdOutlineKeyboardArrowLeft } from "react-icons/md";
 import { MdKeyboardArrowRight } from "react-icons/md";
 import { useForm } from 'react-hook-form';
@@ -116,8 +118,12 @@ const CustomersPage: React.FC<Customer> = ({ getCustomer, customer_Red, AddCusto
 
       render: (_: any, record: any) => (
         <Space size="middle">
-          <FaRegEdit color='blue' size={24}  onClick={() => handleEditCustomer(record.id)}  style={{cursor:"pointer"}} />
-          <MdDeleteForever color="red" size={24}  style={{cursor:"pointer"}} onClick={() => handleDeleteCustomer(record.id)}  />   
+          {can(P.CustomersEdit) && (
+            <FaRegEdit color='blue' size={24}  onClick={() => handleEditCustomer(record.id)}  style={{cursor:"pointer"}} />
+          )}
+          {can(P.CustomersDelete) && (
+            <MdDeleteForever color="red" size={24}  style={{cursor:"pointer"}} onClick={() => handleDeleteCustomer(record.id)}  />
+          )}
         </Space>
       ),
     }
@@ -355,6 +361,7 @@ const handleDeleteCustomer = async (id: string) => {
           <LayoutHeader
             titleName={"Customers"}
             onAddNew={() => setShowForm(true)}
+            removeBtn={!can(P.CustomersAdd)}
             onChange={(e) => {setSearchTerm(e.target.value)
               filterGridData(e.target.value)}}
           />

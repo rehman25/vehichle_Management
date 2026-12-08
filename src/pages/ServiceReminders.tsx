@@ -3,6 +3,8 @@ import React, { useCallback, useEffect, useState } from "react";
 import Layout from "../constant/Layout";
 import { Input, message, Pagination, Segmented, Select, Table } from "antd";
 import { connect } from "react-redux";
+import { can } from "../auth/session";
+import { P } from "../auth/permissions";
 import { FaWhatsapp } from "react-icons/fa";
 import * as Action from "../store/slice/reminder/index";
 
@@ -180,6 +182,7 @@ const ServiceReminders: React.FC<ServiceRemindersProps> = ({
       key: "action",
       width: 160,
       render: (_: any, row: any) => {
+        if (!can(P.RemindersSend)) return null;
         const valid = toWhatsAppNumber(row.mobileNumber) !== null;
         return (
           <button

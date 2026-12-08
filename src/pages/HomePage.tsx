@@ -1,7 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useEffect, useState } from "react";
 import Layout from "../constant/Layout";
-import { Input, message, Modal, Table } from "antd";
+import { Table } from "antd";
+import { can } from "../auth/session";
+import { P } from "../auth/permissions";
 import { connect } from "react-redux";
 import { Bar, Doughnut } from "react-chartjs-2";
 import {
@@ -38,20 +40,9 @@ const formatMonth = (month: string) => {
   return `${MONTHS[Number(monthNumber) - 1]} ${year.slice(2)}`;
 };
 
-// The figures stay masked until this password is entered. It only keeps them off the screen for
-// staff walking past: the API itself is open (see MEMORY.md). Only the SHA-256 hex of the password
-// is kept here; to change it, put the hash of the new password in this constant
-// (Git Bash: printf '%s' 'new-password' | sha256sum).
-const DASHBOARD_PASSWORD_SHA256 = "dfe80cee399f6424e95369cfec914e7564695f4b9fed7363697f4c9507b21dad";
-
+// Figures show only for roles with Dashboard.ViewFigures; for everyone else the API leaves them
+// out and the screen shows a mask.
 const MASK = "****";
-
-const sha256Hex = async (text: string) => {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return Array.from(new Uint8Array(digest))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-};
 
 interface DashboardProps {
   dashboard_Red: any;
@@ -95,37 +86,10 @@ const HomePage: React.FC<DashboardProps> = ({ dashboard_Red, getDashboardSummary
     getDashboardSummary();
   }, [getDashboardSummary]);
 
-  // Not persisted: the figures hide again whenever the page is left or reloaded
-  const [revealed, setRevealed] = useState(false);
-  const [showPasswordModal, setShowPasswordModal] = useState(false);
-  const [password, setPassword] = useState("");
-  const [checking, setChecking] = useState(false);
-
-  const closePasswordModal = () => {
-    setShowPasswordModal(false);
-    setPassword("");
-  };
-
-  const checkPassword = async () => {
-    if (!password) return;
-    if (!window.crypto?.subtle) {
-      // Only available over HTTPS or on localhost
-      message.error("This browser cannot check the password on this address.");
-      return;
-    }
-    setChecking(true);
-    try {
-      if ((await sha256Hex(password)) === DASHBOARD_PASSWORD_SHA256) {
-        setRevealed(true);
-        closePasswordModal();
-      } else {
-        message.error("Wrong password");
-        setPassword("");
-      }
-    } finally {
-      setChecking(false);
-    }
-  };
+  // Allowed users can still curtain the figures, e.g. while a customer is at the counter
+  const canSeeFigures = can(P.DashboardViewFigures);
+  const [hiddenByUser, setHiddenByUser] = useState(false);
+  const revealed = canSeeFigures && !hiddenByUser;
 
   const amount = (value: number) => (revealed ? formatAmount(value) : `Rs:${MASK}`);
   const count = (value: number) => (revealed ? String(value ?? 0) : MASK);
@@ -135,13 +99,9 @@ const HomePage: React.FC<DashboardProps> = ({ dashboard_Red, getDashboardSummary
   const error = !loading && !summary && dashboard_Red?.dataSingle?.length > 0;
 
   const hiddenChart = (
-    <button
-      type="button"
-      onClick={() => setShowPasswordModal(true)}
-      className="h-full w-full flex items-center justify-center rounded-[10px] bg-gray-50 text-supporting_gray text-[16px]"
-    >
-      Hidden. Click to enter password
-    </button>
+    <div className="h-full w-full flex items-center justify-center rounded-[10px] bg-gray-50 text-supporting_gray text-[16px]">
+      {canSeeFigures ? "Hidden" : "Your role cannot see these figures"}
+    </div>
   );
 
   const monthlySales: any[] = summary?.monthlySales ?? [];
@@ -219,13 +179,15 @@ const HomePage: React.FC<DashboardProps> = ({ dashboard_Red, getDashboardSummary
         <div className="flex items-center justify-between mb-5">
           <p className="text-[24px] text-supporting_gray border-l border-[#000000] pl-4">Dashboard</p>
           <div className="flex gap-3">
-            <button
-              type="button"
-              onClick={() => (revealed ? setRevealed(false) : setShowPasswordModal(true))}
-              className="bg-secondary text-white rounded-[10px] py-2 px-4 text-[16px]"
-            >
-              {revealed ? "Hide Numbers" : "Show Numbers"}
-            </button>
+            {canSeeFigures && (
+              <button
+                type="button"
+                onClick={() => setHiddenByUser(!hiddenByUser)}
+                className="bg-secondary text-white rounded-[10px] py-2 px-4 text-[16px]"
+              >
+                {revealed ? "Hide Numbers" : "Show Numbers"}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => getDashboardSummary()}
@@ -235,25 +197,6 @@ const HomePage: React.FC<DashboardProps> = ({ dashboard_Red, getDashboardSummary
             </button>
           </div>
         </div>
-
-        <Modal
-          title="Enter password to show numbers"
-          open={showPasswordModal}
-          onOk={checkPassword}
-          onCancel={closePasswordModal}
-          okText="Show"
-          confirmLoading={checking}
-          destroyOnClose
-        >
-          <Input.Password
-            autoFocus
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            onPressEnter={checkPassword}
-            placeholder="Password"
-            autoComplete="off"
-          />
-        </Modal>
 
         {error && (
           <div className="bg-white border border-primary text-primary rounded-[10px] p-4 mb-5">

@@ -9,6 +9,8 @@ import arrowIcon from "../assets/images/arrow-icon.svg";
 import saveIcon from "../assets/images/save-btn.svg";
 import * as Action from "../store/slice/services/index";
 import { connect } from "react-redux";
+import { can } from "../auth/session";
+import { P } from "../auth/permissions";
 import detailIcon from "../assets/images/detail-icon.svg";
 import printIcon from "../assets/images/print-icon.svg";
 import { MdOutlineKeyboardArrowLeft } from "react-icons/md";
@@ -224,12 +226,14 @@ const ServicesPage: React.FC<Service> = ({
               alt="Details"
               className="w-[29px] h-[29px] flex items-center justify-center bg-secondary rounded-[5px] text-whites"
             />
-            <FaRegEdit
-              color="blue"
-              size={24}
-              style={{ cursor: "pointer" }}
-              onClick={() => handleEditService(record.serviceId)}
-            />
+            {can(P.ServicesEdit) && (
+              <FaRegEdit
+                color="blue"
+                size={24}
+                style={{ cursor: "pointer" }}
+                onClick={() => handleEditService(record.serviceId)}
+              />
+            )}
             <img
               src={printIcon}
               alt="Print"
@@ -1267,6 +1271,7 @@ useEffect(() => {
               reset();
               setShowForm(true);
             }}
+            removeBtn={!can(P.ServicesAdd)}
             onChange={(e) => handleSearch(e.target.value)}
             value={searchQuery}
           />

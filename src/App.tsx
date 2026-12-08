@@ -26,6 +26,15 @@ import PaymentCollections from "./pages/Payment&Collections";
 import CustomerBalanceSummary from "./pages/CustomerBalanceSummary";
 import GeneralTransaction from "./pages/GeneralTransaction";
 import ServiceReminders from "./pages/ServiceReminders";
+import UsersPage from "./pages/UsersPage";
+import RolesPage from "./pages/RolesPage";
+import RequireAuth from "./auth/RequireAuth";
+import { ADMIN_ONLY, P } from "./auth/permissions";
+
+// Shorthand for a page that needs a signed-in user with this permission
+const guard = (permission: string, page: React.ReactElement) => (
+  <RequireAuth permission={permission}>{page}</RequireAuth>
+);
 
 type AppProps = {};
 const App: React.FC<AppProps> = () => {
@@ -37,26 +46,29 @@ const App: React.FC<AppProps> = () => {
         <Route path="/sign-up" element={<SIgnUpPage />} />
         <Route path="/verify" element={<VerificationPage />} />
         <Route path="/otp" element={<OtpPage />} />
-        <Route path="/dashboard" element={<HomePage />} />
-        <Route path="/services" element={<ServicesPage />} />
-        <Route path="/customers" element={<CustomersPage />} />
-        <Route path="/items" element={<ItemsPage />} />
-        <Route path="/sales" element={<SalesPage />} />
-        <Route path="/expense" element={<ExpensePage />} />
-        <Route path="/expense-category" element={<ExpenseCategoryPage />} />
-        <Route path="/expense-item" element={<ExpenseItemPage />} />
-        <Route path="/petty-cash" element={<PettyCashPage />} />
-        <Route path="/message-center" element={<MessageCenterPage />} />
-        <Route path="/inventory" element={<InventoryPage />} />
-        <Route path="/CustomerLedger" element={<ReportsDailySalesPage />} />
-        <Route path="/CustomerBalanceSummary" element={<CustomerBalanceSummary />} />
-        <Route path="/report-petty-cash" element={<ReportPettyCashPage />} />
-        <Route path="/credit-servicing" element={<CreditServicingPage />} />
-        <Route path="/Vehicle" element={<Vehicle />} />
-        <Route path="/TransferVehicle" element={<TransferVehicle />} />
-        <Route path="/PaymentCollections" element={<PaymentCollections />} />
-        <Route path="/GeneralTransaction" element={<GeneralTransaction />} />
-        <Route path="/reminders" element={<ServiceReminders />} />
+        <Route path="/dashboard" element={guard(P.DashboardView, <HomePage />)} />
+        <Route path="/services" element={guard(P.ServicesView, <ServicesPage />)} />
+        <Route path="/customers" element={guard(P.CustomersView, <CustomersPage />)} />
+        <Route path="/items" element={guard(P.ItemsView, <ItemsPage />)} />
+        <Route path="/Vehicle" element={guard(P.VehiclesView, <Vehicle />)} />
+        <Route path="/TransferVehicle" element={guard(P.VehiclesTransfer, <TransferVehicle />)} />
+        <Route path="/PaymentCollections" element={guard(P.PaymentsAdd, <PaymentCollections />)} />
+        <Route path="/reminders" element={guard(P.RemindersView, <ServiceReminders />)} />
+        <Route path="/CustomerLedger" element={guard(P.ReportsCustomerLedger, <ReportsDailySalesPage />)} />
+        <Route path="/CustomerBalanceSummary" element={guard(P.ReportsCustomerBalance, <CustomerBalanceSummary />)} />
+        <Route path="/GeneralTransaction" element={guard(P.ReportsGeneralTransaction, <GeneralTransaction />)} />
+        <Route path="/users" element={guard(P.UsersManage, <UsersPage />)} />
+        <Route path="/roles" element={guard(P.RolesManage, <RolesPage />)} />
+        {/* Legacy mock pages with hardcoded data: admins only */}
+        <Route path="/sales" element={guard(ADMIN_ONLY, <SalesPage />)} />
+        <Route path="/expense" element={guard(ADMIN_ONLY, <ExpensePage />)} />
+        <Route path="/expense-category" element={guard(ADMIN_ONLY, <ExpenseCategoryPage />)} />
+        <Route path="/expense-item" element={guard(ADMIN_ONLY, <ExpenseItemPage />)} />
+        <Route path="/petty-cash" element={guard(ADMIN_ONLY, <PettyCashPage />)} />
+        <Route path="/message-center" element={guard(ADMIN_ONLY, <MessageCenterPage />)} />
+        <Route path="/inventory" element={guard(ADMIN_ONLY, <InventoryPage />)} />
+        <Route path="/report-petty-cash" element={guard(ADMIN_ONLY, <ReportPettyCashPage />)} />
+        <Route path="/credit-servicing" element={guard(ADMIN_ONLY, <CreditServicingPage />)} />
       </Routes>
     </Router>
   );
