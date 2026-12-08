@@ -9,6 +9,7 @@ import payment from "../assets/images/payment.svg"
 import vehicle from "../assets/images/iconmonstr-car-3.svg"
 import reportsSvg from "../assets/images/reports-icon.svg";
 import itemSvg from '../assets/images/items-icon.svg'
+import messageSvg from "../assets/images/message-icon.svg";
 import logoutSvg from "../assets/images/logout-icon.svg";
 import downArrow from "../assets/images/dropdown-icon.svg";
 import { useLocation, useNavigate } from "react-router";
@@ -45,6 +46,7 @@ const SideBar: React.FC<SideBarProps> = ({ isOpen, setIsOpen }) => {
     { name: "Transfer", icon: Transfer, route: "/TransferVehicle" },
     { name: "Payment & Collection", icon: payment, route: "/PaymentCollections" },
     { name: "Items", icon: itemSvg, route: "/items" },
+    { name: "WhatsApp Reminders", icon: messageSvg, route: "/reminders" },
     // { name: "Sales", icon: salesSvg, route: "/sales" },
     // {
     //   name: "Expenses",

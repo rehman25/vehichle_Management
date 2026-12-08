@@ -25,6 +25,7 @@ import TransferVehicle from "./pages/TransferVehicle";
 import PaymentCollections from "./pages/Payment&Collections";
 import CustomerBalanceSummary from "./pages/CustomerBalanceSummary";
 import GeneralTransaction from "./pages/GeneralTransaction";
+import ServiceReminders from "./pages/ServiceReminders";
 
 type AppProps = {};
 const App: React.FC<AppProps> = () => {
@@ -55,6 +56,7 @@ const App: React.FC<AppProps> = () => {
         <Route path="/TransferVehicle" element={<TransferVehicle />} />
         <Route path="/PaymentCollections" element={<PaymentCollections />} />
         <Route path="/GeneralTransaction" element={<GeneralTransaction />} />
+        <Route path="/reminders" element={<ServiceReminders />} />
       </Routes>
     </Router>
   );
