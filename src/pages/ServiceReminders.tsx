@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Layout from "../constant/Layout";
 import { Input, message, Pagination, Segmented, Select, Table } from "antd";
 import { connect } from "react-redux";
@@ -66,6 +66,28 @@ const buildMessage = (template: string, row: any) =>
     .replace(/\{days\}/g, String(row.daysSinceService ?? ""))
     .replace(/\{reading\}/g, String(row.lastReading ?? ""));
 
+// How chats open: the WhatsApp Desktop app (whatsapp:// link, no landing page) or wa.me in a browser tab
+type OpenMode = "desktop" | "web";
+const MODE_STORAGE_KEY = "onestar.reminderOpenMode";
+const LIMIT_STORAGE_KEY = "onestar.reminderDailyLimit";
+const DEFAULT_DAILY_LIMIT = 40;
+const DAILY_LIMIT_OPTIONS = [20, 40, 60, 100];
+
+// Many identical messages to people who have not saved the number can get it flagged as spam, so
+// sends are capped per day. Counted per computer (localStorage), keyed by the local date.
+const sentTodayKey = () => `onestar.reminderSent.${new Date().toLocaleDateString("en-CA")}`;
+const readSentToday = () => Number(localStorage.getItem(sentTodayKey()) || 0);
+const countSentToday = () => {
+  const next = readSentToday() + 1;
+  localStorage.setItem(sentTodayKey(), String(next));
+  return next;
+};
+
+const chatUrl = (mode: OpenMode, phone: string, text: string) =>
+  mode === "desktop"
+    ? `whatsapp://send?phone=${phone}&text=${encodeURIComponent(text)}`
+    : `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+
 interface ServiceRemindersProps {
   reminder_Red: any;
   getDueReminders: (params: any) => any;
@@ -117,26 +139,151 @@ const ServiceReminders: React.FC<ServiceRemindersProps> = ({
     localStorage.setItem(TEMPLATE_STORAGE_KEY, value);
   };
 
-  const sendReminder = async (row: any) => {
+  const [openMode, setOpenMode] = useState<OpenMode>(
+    () => (localStorage.getItem(MODE_STORAGE_KEY) as OpenMode) || "web"
+  );
+  const [dailyLimit, setDailyLimit] = useState<number>(
+    () => Number(localStorage.getItem(LIMIT_STORAGE_KEY)) || DEFAULT_DAILY_LIMIT
+  );
+  const [sentToday, setSentToday] = useState<number>(readSentToday);
+  const remainingToday = Math.max(dailyLimit - sentToday, 0);
+
+  const saveOpenMode = (mode: OpenMode) => {
+    setOpenMode(mode);
+    localStorage.setItem(MODE_STORAGE_KEY, mode);
+  };
+
+  const saveDailyLimit = (limit: number) => {
+    setDailyLimit(limit);
+    localStorage.setItem(LIMIT_STORAGE_KEY, String(limit));
+  };
+
+  // Must run from a click: browsers block tabs and app links opened without one
+  const openChat = (row: any) => {
     const phone = toWhatsAppNumber(row.mobileNumber);
-    if (!phone) return;
+    if (!phone) return false;
+    const url = chatUrl(openMode, phone, buildMessage(template, row));
+    if (openMode === "desktop") window.location.href = url;
+    else window.open(url, "onestar-whatsapp"); // one tab, reused for every chat
+    return true;
+  };
 
-    // Opened straight from the click so the browser does not block it; one tab is reused
-    window.open(
-      `https://wa.me/${phone}?text=${encodeURIComponent(buildMessage(template, row))}`,
-      "onestar-whatsapp"
-    );
-
-    if (status === "sent") return;
-
+  const markSent = async (row: any) => {
     const res = await markReminderSent({ vehicleId: row.vehicleId, serviceId: row.lastServiceId });
-    if (res?.success) {
+    if (res?.success) setSentToday(countSentToday());
+    return !!res?.success;
+  };
+
+  const sendReminder = async (row: any) => {
+    if (!openChat(row) || status === "sent") return;
+
+    if (await markSent(row)) {
       message.success(`${row.vehicleNumber} marked as sent`);
       loadReminders();
     } else {
       message.error("WhatsApp opened, but it could not be marked as sent. Please try again.");
     }
   };
+
+  // ---- Queue mode: open each due customer in turn; staff press Send in WhatsApp, then Next here ----
+  const [queue, setQueue] = useState<any[] | null>(null);
+  const [queueIndex, setQueueIndex] = useState(0);
+  const [queueStats, setQueueStats] = useState({ sent: 0, skipped: 0 });
+  const [queueBusy, setQueueBusy] = useState(false);
+  const lastNextAt = useRef(0);
+
+  const finishQueue = (reason: string) => {
+    setQueue(null);
+    setQueueIndex(0);
+    message.success(reason, 6);
+    loadReminders();
+  };
+
+  const startQueue = async () => {
+    if (remainingToday === 0) return;
+    setQueueBusy(true);
+    const res = await getDueReminders({
+      pageNumber: 1,
+      pageSize: remainingToday,
+      minDays: RANGES[rangeIndex].minDays,
+      maxDays: RANGES[rangeIndex].maxDays,
+      status: "pending",
+      searchText,
+    });
+    setQueueBusy(false);
+
+    const list: any[] = (res?.data?.data ?? []).filter((r: any) => toWhatsAppNumber(r.mobileNumber));
+    if (!res?.success) {
+      message.error(res?.message || "Could not load the reminder list.");
+      return;
+    }
+    if (list.length === 0) {
+      message.info("No reminders with a valid mobile number are due in this range.");
+      return;
+    }
+
+    setQueue(list);
+    setQueueIndex(0);
+    setQueueStats({ sent: 0, skipped: 0 });
+    setCurrentPage(1);
+    openChat(list[0]);
+  };
+
+  const advanceQueue = (stats: { sent: number; skipped: number }, sentSoFar: number) => {
+    if (!queue) return;
+    const next = queueIndex + 1;
+    const summary = `Done: ${stats.sent} sent, ${stats.skipped} skipped.`;
+    if (sentSoFar >= dailyLimit) {
+      finishQueue(`${summary} Today's limit of ${dailyLimit} is reached; continue tomorrow.`);
+    } else if (next >= queue.length) {
+      finishQueue(summary);
+    } else {
+      setQueueIndex(next);
+      openChat(queue[next]);
+    }
+  };
+
+  const sentAndNext = async () => {
+    if (!queue || queueBusy) return;
+    // Ignore a double press of Enter
+    if (Date.now() - lastNextAt.current < 800) return;
+    lastNextAt.current = Date.now();
+
+    setQueueBusy(true);
+    const ok = await markSent(queue[queueIndex]);
+    setQueueBusy(false);
+    if (!ok) {
+      message.error("Could not mark this one as sent. Check the connection and press Next again.");
+      return;
+    }
+    const stats = { ...queueStats, sent: queueStats.sent + 1 };
+    setQueueStats(stats);
+    advanceQueue(stats, readSentToday());
+  };
+
+  const skipCurrent = () => {
+    if (!queue || queueBusy) return;
+    const stats = { ...queueStats, skipped: queueStats.skipped + 1 };
+    setQueueStats(stats);
+    advanceQueue(stats, readSentToday());
+  };
+
+  // Enter = "Sent, next" while the queue runs (but not while typing in a field)
+  const sentAndNextRef = useRef(sentAndNext);
+  sentAndNextRef.current = sentAndNext;
+  useEffect(() => {
+    if (!queue) return;
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement;
+      if (e.key !== "Enter" || ["INPUT", "TEXTAREA", "SELECT"].includes(target?.tagName)) return;
+      e.preventDefault();
+      sentAndNextRef.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [queue]);
+
+  const current = queue?.[queueIndex];
 
   const result = reminder_Red?.data?.data;
   const rows: any[] = result?.data ?? [];
@@ -187,7 +334,7 @@ const ServiceReminders: React.FC<ServiceRemindersProps> = ({
         return (
           <button
             type="button"
-            disabled={!valid}
+            disabled={!valid || !!queue}
             title={valid ? "Open WhatsApp with the reminder typed in" : "Mobile number is not a valid Pakistani number"}
             onClick={() => sendReminder(row)}
             className="flex items-center gap-2 whitespace-nowrap bg-[#25D366] text-white rounded-[8px] py-1 px-3 disabled:opacity-40 disabled:cursor-not-allowed"
@@ -205,14 +352,90 @@ const ServiceReminders: React.FC<ServiceRemindersProps> = ({
       <div className="p-2">
         <div className="flex items-center justify-between mb-5">
           <p className="text-[24px] text-supporting_gray border-l border-[#000000] pl-4">WhatsApp Reminders</p>
-          <button
-            type="button"
-            onClick={() => setShowTemplate(!showTemplate)}
-            className="bg-supporting_blue text-white rounded-[10px] py-2 px-4 text-[16px]"
-          >
-            {showTemplate ? "Close Message" : "Edit Message"}
-          </button>
+          <div className="flex items-center gap-3">
+            {can(P.RemindersSend) && (
+              <>
+                <span className="text-supporting_gray text-[14px]">
+                  Sent today: {sentToday} / {dailyLimit}
+                </span>
+                <button
+                  type="button"
+                  disabled={!!queue || queueBusy || status !== "pending" || remainingToday === 0}
+                  title={
+                    remainingToday === 0
+                      ? "Today's limit is reached"
+                      : status !== "pending"
+                        ? "Switch to To Send"
+                        : "Open each due customer in turn"
+                  }
+                  onClick={startQueue}
+                  className="flex items-center gap-2 bg-[#25D366] text-white rounded-[10px] py-2 px-4 text-[16px] disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <FaWhatsapp size={20} />
+                  {queueBusy && !queue ? "Loading..." : `Start Sending (${Math.min(remainingToday, totalRecords)})`}
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowTemplate(!showTemplate)}
+              className="bg-supporting_blue text-white rounded-[10px] py-2 px-4 text-[16px]"
+            >
+              {showTemplate ? "Close Settings" : "Message & Settings"}
+            </button>
+          </div>
         </div>
+
+        {queue && current && (
+          <div className="bg-white border-2 border-[#25D366] rounded-[10px] p-4 shadow-sm mb-5 flex flex-wrap items-center gap-4">
+            <div className="flex-1 min-w-[260px]">
+              <p className="text-[13px] text-supporting_gray">
+                Customer {queueIndex + 1} of {queue.length} · Sent {queueStats.sent} · Skipped {queueStats.skipped}
+              </p>
+              <p className="text-[20px] font-bold">
+                {titleCase(current.customerName)} — {current.vehicleNumber}
+              </p>
+              <p className="text-supporting_gray">
+                {current.mobileNumber} · last service {formatDate(current.lastServiceDate)} ({current.daysSinceService} days)
+              </p>
+              <p className="text-[13px] text-supporting_gray mt-1">
+                Press <b>Send</b> in WhatsApp, come back here, then press <b>Enter</b> or <b>Sent, Next</b>.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => openChat(current)}
+                className="border border-gray-300 rounded-[10px] py-2 px-3"
+              >
+                Open Again
+              </button>
+              <button
+                type="button"
+                disabled={queueBusy}
+                onClick={skipCurrent}
+                className="border border-gray-300 rounded-[10px] py-2 px-3 disabled:opacity-40"
+              >
+                Skip
+              </button>
+              <button
+                type="button"
+                onClick={() => finishQueue(`Stopped: ${queueStats.sent} sent, ${queueStats.skipped} skipped.`)}
+                className="border border-primary text-primary rounded-[10px] py-2 px-3"
+              >
+                Stop
+              </button>
+              <button
+                type="button"
+                disabled={queueBusy}
+                onClick={sentAndNext}
+                className="bg-[#25D366] text-white rounded-[10px] py-2 px-5 text-[16px] font-bold disabled:opacity-40"
+              >
+                {queueBusy ? "Saving..." : queueIndex + 1 < queue.length ? "Sent, Next ⏎" : "Sent, Finish ⏎"}
+              </button>
+            </div>
+          </div>
+        )}
 
         {showTemplate && (
           <div className="bg-white border border-gray-200 rounded-[10px] p-4 shadow-sm mb-5">
@@ -232,6 +455,33 @@ const ServiceReminders: React.FC<ServiceRemindersProps> = ({
             >
               Reset to default
             </button>
+
+            <div className="mt-5 flex flex-wrap items-center gap-6">
+              <div className="flex items-center gap-3">
+                <span className="text-supporting_gray">Open chats in</span>
+                <Segmented
+                  value={openMode}
+                  onChange={(value) => saveOpenMode(value as OpenMode)}
+                  options={[
+                    { label: "WhatsApp Web", value: "web" },
+                    { label: "WhatsApp Desktop app", value: "desktop" },
+                  ]}
+                />
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="text-supporting_gray">Daily limit</span>
+                <Select
+                  value={dailyLimit}
+                  onChange={saveDailyLimit}
+                  options={DAILY_LIMIT_OPTIONS.map((n) => ({ label: `${n} messages`, value: n }))}
+                  style={{ width: 150 }}
+                />
+              </div>
+            </div>
+            <p className="text-[13px] text-supporting_gray mt-2">
+              Desktop app needs WhatsApp installed on this computer; the browser may ask once to allow opening it (tick
+              "Always allow"). Keep the daily limit low: many identical messages in one day can get the number blocked.
+            </p>
           </div>
         )}
 
